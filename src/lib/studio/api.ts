@@ -36,11 +36,22 @@ export const fetchVideoContentFn = (input: { data: PollVideoInput }) =>
 export const expandPromptFn = (input: { data: ExpandPromptInput }) =>
   post<{ text: string }>("/api/studio/expand", input.data);
 
-export const pingKeyFn = (input: { data: { apiKey: string } }) =>
-  post<{ ok: true; label: string; usage: number | null; limit: number | null }>(
-    "/api/studio/ping",
-    input.data,
-  );
+export type PingInput =
+  | { provider?: "openrouter"; apiKey: string }
+  | { provider: "comfyui"; comfyuiUrl: string };
+
+export const pingKeyFn = (input: { data: PingInput }) =>
+  post<{
+    ok: true;
+    label?: string;
+    usage?: number | null;
+    limit?: number | null;
+    url?: string;
+    gpu?: string | null;
+    vramTotalMb?: number | null;
+    comfyuiVersion?: string | null;
+    minimaxModels?: string[];
+  }>("/api/studio/ping", input.data);
 
 export type {
   ExpandPromptInput,

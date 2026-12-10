@@ -18,17 +18,19 @@ import type {
 } from "./types";
 import { SAMPLE_CAST, RECIPES } from "./presets";
 import { IMAGE_MODELS, VIDEO_MODELS } from "./models";
+import { DEFAULT_COMFYUI_URL } from "./comfyui";
 
 const firstRecipe = RECIPES[0]!;
 
 export const DEFAULT_SETTINGS: StudioSettings = {
+  comfyuiUrl: DEFAULT_COMFYUI_URL,
   imageModel: IMAGE_MODELS[0]!.id,
   videoModel: VIDEO_MODELS[0]!.id,
   textModel: "google/gemini-2.5-flash",
   defaultAspect: "2:3",
   defaultResolution: "1K",
   defaultDuration: 5,
-  videoResolution: "720p",
+  videoResolution: "768p",
   videoAspect: "9:16",
 };
 
@@ -254,7 +256,7 @@ export const useStudio = create<StudioState>()(
       patchPipeline: (p) => set({ pipeline: { ...get().pipeline, ...p } }),
     }),
     {
-      name: "waifustudio-v3",
+      name: "waifustudio-v4",
       skipHydration: true,
       partialize: (s) => ({
         view: s.view,

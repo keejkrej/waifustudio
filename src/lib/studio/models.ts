@@ -24,6 +24,13 @@ export interface TextModelOpt {
 
 export const IMAGE_MODELS: ImageModelOpt[] = [
   {
+    id: "comfyui/minimax-h3-image",
+    name: "MiniMax H3 Image (Local)",
+    note: "Local ComfyUI · 6-step int8_convrot, reference edits",
+    aspects: ["1:1", "3:4", "2:3", "4:5", "9:16", "16:9", "4:3", "21:9"],
+    resolutions: ["1K", "2K", "4K"],
+  },
+  {
     id: "google/gemini-3.1-flash-image",
     name: "Nano Banana 2",
     note: "Anime-friendly, strong reference consistency",
@@ -75,6 +82,42 @@ export const IMAGE_MODELS: ImageModelOpt[] = [
 ];
 
 export const VIDEO_MODELS: VideoModelOpt[] = [
+  {
+    id: "comfyui/minimax-h3-fl2va-turbo",
+    name: "MiniMax H3 I2V Turbo (Local)",
+    note: "Local ComfyUI · 8-step turbo, native stereo audio",
+    durations: [5, 6, 8, 10, 15],
+    resolutions: ["480p", "768p"],
+    aspects: ["16:9", "9:16", "1:1", "3:4", "4:3"],
+    frames: ["first_frame", "last_frame"],
+  },
+  {
+    id: "comfyui/minimax-h3-fl2va",
+    name: "MiniMax H3 I2V Full (Local)",
+    note: "Local ComfyUI · 20-step int8_convrot, native stereo audio",
+    durations: [5, 6, 8, 10, 15],
+    resolutions: ["480p", "768p"],
+    aspects: ["16:9", "9:16", "1:1", "3:4", "4:3"],
+    frames: ["first_frame", "last_frame"],
+  },
+  {
+    id: "comfyui/minimax-h3-ref2va-turbo",
+    name: "MiniMax H3 Ref2VA Turbo (Local)",
+    note: "Local ComfyUI · 4-step character-locked ref-to-video + audio",
+    durations: [5, 6, 8, 10, 15],
+    resolutions: ["480p", "768p"],
+    aspects: ["16:9", "9:16", "1:1", "3:4", "4:3"],
+    frames: ["first_frame"],
+  },
+  {
+    id: "comfyui/minimax-h3-ref2va",
+    name: "MiniMax H3 Ref2VA Full (Local)",
+    note: "Local ComfyUI · 20-step character-locked ref-to-video + audio",
+    durations: [5, 6, 8, 10, 15],
+    resolutions: ["480p", "768p"],
+    aspects: ["16:9", "9:16", "1:1", "3:4", "4:3"],
+    frames: ["first_frame"],
+  },
   {
     id: "bytedance/seedance-2.0-mini",
     name: "Seedance 2.0 Mini",
