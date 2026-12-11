@@ -9,6 +9,7 @@ import {
   pollVideoFn,
   submitVideoFn,
 } from "./api";
+import { DEFAULT_COMFYUI_URL, isComfyModel } from "./comfyui";
 import { incomingEdges, topoSort } from "./graph";
 import { putB64, assetObjectUrl } from "./idb";
 import { newJob, useStudio } from "./store";
@@ -46,7 +47,10 @@ export async function generateStill(opts: {
   seed?: string;
   nodeId?: string;
 }): Promise<{ assetId: string; url: string; cost?: number }> {
-  const apiKey = keyOrThrow();
+  const st = useStudio.getState();
+  const comfy = isComfyModel(opts.model);
+  const apiKey = comfy ? st.apiKey.trim() : keyOrThrow();
+  const comfyuiUrl = st.settings.comfyuiUrl || DEFAULT_COMFYUI_URL;
   const lock = opts.character.lockPrompt;
   const prompt = [lock, opts.prompt].filter(Boolean).join(". ");
   const job = newJob({
@@ -57,7 +61,6 @@ export async function generateStill(opts: {
     nodeId: opts.nodeId,
     status: "running",
   });
-  const st = useStudio.getState();
   st.addJob(job);
   if (opts.nodeId) st.updateNode(opts.nodeId, { status: "running", error: undefined });
   try {
@@ -66,6 +69,7 @@ export async function generateStill(opts: {
     const res = await generateImageFn({
       data: {
         apiKey,
+        comfyuiUrl,
         model: opts.model,
         prompt,
         aspectRatio: opts.aspectRatio,
@@ -122,7 +126,10 @@ export async function generateMotion(opts: {
   nodeId?: string;
   generateAudio?: boolean;
 }): Promise<{ assetId: string; url: string; cost?: number }> {
-  const apiKey = keyOrThrow();
+  const st = useStudio.getState();
+  const comfy = isComfyModel(opts.model);
+  const apiKey = comfy ? st.apiKey.trim() : keyOrThrow();
+  const comfyuiUrl = st.settings.comfyuiUrl || DEFAULT_COMFYUI_URL;
   const prompt = [opts.character.lockPrompt, opts.prompt].filter(Boolean).join(". ");
   const job = newJob({
     kind: "video",
@@ -132,14 +139,17 @@ export async function generateMotion(opts: {
     nodeId: opts.nodeId,
     status: "running",
   });
-  const st = useStudio.getState();
   st.addJob(job);
   if (opts.nodeId) st.updateNode(opts.nodeId, { status: "running", error: undefined });
   try {
     const firstFrame = await urlToDataUrl(opts.firstFrameUrl);
+    const references = opts.model.includes("ref2va")
+      ? await refsToDataUrls(opts.character.refs)
+      : undefined;
     const submitted = await submitVideoFn({
       data: {
         apiKey,
+        comfyuiUrl,
         model: opts.model,
         prompt,
         duration: opts.duration,
@@ -147,6 +157,7 @@ export async function generateMotion(opts: {
         aspectRatio: opts.aspectRatio,
         generateAudio: opts.generateAudio ?? false,
         firstFrame,
+        references,
       },
     });
     st.patchJob(job.id, {
@@ -156,10 +167,11 @@ export async function generateMotion(opts: {
     });
     let status = submitted.status;
     let cost: number | undefined;
-    for (let i = 0; i < 90; i++) {
+    const maxPolls = comfy ? 300 : 90;
+    for (let i = 0; i < maxPolls; i++) {
       await sleep(3000);
       const poll = await pollVideoFn({
-        data: { apiKey, jobId: submitted.jobId },
+        data: { apiKey, comfyuiUrl, jobId: submitted.jobId },
       });
       status = poll.status;
       cost = poll.cost ?? cost;
@@ -170,7 +182,7 @@ export async function generateMotion(opts: {
     }
     if (status !== "completed") throw new Error("Video timed out — check the queue or retry");
     const content = await fetchVideoContentFn({
-      data: { apiKey, jobId: submitted.jobId },
+      data: { apiKey, comfyuiUrl, jobId: submitted.jobId },
     });
     const assetId = uid("vid");
     const asset = await putB64(assetId, content.b64, content.mime, "video");
@@ -234,7 +246,13 @@ function sleep(ms: number) {
 export async function queueGraph() {
   const st = useStudio.getState();
   if (st.queueRunning) return;
-  if (!st.apiKey.trim()) {
+  const needsOpenRouter = st.nodes.some((n) => {
+    if (n.kind === "prompt") return (n.data as PromptNodeData).expand;
+    if (n.kind === "image") return !isComfyModel((n.data as ImageNodeData).model);
+    if (n.kind === "video") return !isComfyModel((n.data as VideoNodeData).model);
+    return false;
+  });
+  if (needsOpenRouter && !st.apiKey.trim()) {
     st.setView("settings");
     toast.error("Add an OpenRouter API key in Settings first");
     return;

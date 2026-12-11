@@ -138,6 +138,7 @@ export interface StudioJob {
 }
 
 export interface StudioSettings {
+  comfyuiUrl: string;
   imageModel: string;
   videoModel: string;
   textModel: string;

@@ -1,6 +1,6 @@
 # WaifuStudio
 
-Anime mobile-game character video studio. Lock a character card, generate a still, then image-to-video. The flow mirrors ComfyUI (Load Image / CLIP / KSampler / I2V) and runs on [OpenRouter](https://openrouter.ai).
+Anime mobile-game character video studio. Lock a character card, generate a still, then image-to-video. The flow mirrors ComfyUI (Load Image / CLIP / KSampler / I2V) and runs either on local **ComfyUI (MiniMax H3 Image / I2V / Ref2VA)** or via [OpenRouter](https://openrouter.ai).
 
 Phone layout is an app-style tab bar with safe areas. Desktop is a sidebar plus a node canvas.
 
@@ -10,7 +10,8 @@ Phone layout is an app-style tab bar with safe areas. Desktop is a sidebar plus 
 - **Graph:** ComfyUI-style workflow. Wire nodes on desktop; edit a card stack on phone
 - **Cast:** reference portraits plus a lock prompt (text-side IP-Adapter)
 - **Gallery:** stills and clips stored in IndexedDB on this device
-- **OpenRouter:** the API key stays in `localStorage` and is proxied by the server — never committed
+- **Local ComfyUI (MiniMax H3):** runs `comfyui/minimax-h3-image`, `comfyui/minimax-h3-fl2va*`, and `comfyui/minimax-h3-ref2va*` directly against a local ComfyUI instance (default `http://127.0.0.1:8188`) with zero OpenRouter key needed
+- **OpenRouter:** optional cloud fallback; the API key stays in `localStorage` and is proxied by the server — never committed
 
 Sample characters are original. They are not existing game IP.
 
@@ -32,7 +33,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open `http://localhost:8080`. Paste an OpenRouter API key in **Settings**, then run the pipeline or queue the graph.
+Open `http://localhost:8080`. Test your local ComfyUI connection in **Settings** (`http://127.0.0.1:8188`) for MiniMax H3 Image/Video, or paste an OpenRouter API key for cloud models and prompt expansion.
 
 ```bash
 npm run typecheck
@@ -66,4 +67,4 @@ Image generation can take over a minute. On Vercel Pro, function duration is fin
 3. Generate a still, then send the first frame into image-to-video
 4. Switch to **Graph** when you want finer control over models, aspect, and prompts
 
-Default image models: Nano Banana, Seedream, FLUX, Grok Imagine. Default video: Seedance, Wan, Veo, Hailuo, Grok Imagine Video. Change them in Settings.
+Default image models: MiniMax H3 Image (Local ComfyUI), Nano Banana, Seedream, FLUX, Grok Imagine. Default video: MiniMax H3 I2V / Ref2VA (Local ComfyUI), Seedance, Wan, Veo, Hailuo, Grok Imagine Video. Change them in Settings.

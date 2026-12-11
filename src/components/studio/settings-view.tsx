@@ -6,6 +6,7 @@ import { BookOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { pingKeyFn } from "@/lib/studio/api";
+import { DEFAULT_COMFYUI_URL } from "@/lib/studio/comfyui";
 import { IMAGE_MODELS, TEXT_MODELS, VIDEO_MODELS } from "@/lib/studio/models";
 import { useStudio } from "@/lib/studio/store";
 import { FormField, SelectField } from "./fields";
@@ -17,13 +18,16 @@ export function SettingsView() {
   const patch = useStudio((s) => s.patchSettings);
   const setView = useStudio((s) => s.setView);
   const [draft, setDraft] = useState(apiKey);
+  const [comfyDraft, setComfyDraft] = useState(settings.comfyuiUrl || DEFAULT_COMFYUI_URL);
   const [busy, setBusy] = useState(false);
+  const [comfyBusy, setComfyBusy] = useState(false);
   const [info, setInfo] = useState<string | null>(null);
+  const [comfyInfo, setComfyInfo] = useState<string | null>(null);
 
   async function test() {
     setBusy(true);
     try {
-      const res = await pingKeyFn({ data: { apiKey: draft } });
+      const res = await pingKeyFn({ data: { provider: "openrouter", apiKey: draft } });
       setApiKey(draft.trim());
       setInfo(`Connected${res.label ? ` · ${res.label}` : ""}`);
       toast.success("OpenRouter connected");
@@ -36,6 +40,25 @@ export function SettingsView() {
     }
   }
 
+  async function testComfy() {
+    setComfyBusy(true);
+    try {
+      const target = comfyDraft.trim() || DEFAULT_COMFYUI_URL;
+      const res = await pingKeyFn({ data: { provider: "comfyui", comfyuiUrl: target } });
+      patch({ comfyuiUrl: res.url ?? target });
+      setComfyInfo(
+        `Connected${res.gpu ? ` · ${res.gpu}` : ""}${res.minimaxModels ? ` · ${res.minimaxModels.length} MiniMax models` : ""}`,
+      );
+      toast.success("Local ComfyUI connected");
+    } catch (err) {
+      const m = err instanceof Error ? err.message : "Could not reach ComfyUI";
+      setComfyInfo(null);
+      toast.error(m);
+    } finally {
+      setComfyBusy(false);
+    }
+  }
+
   return (
     <div className="h-full overflow-y-auto px-4 py-6 md:px-10">
       <div className="mx-auto max-w-xl space-y-8">
@@ -43,10 +66,45 @@ export function SettingsView() {
           <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
             Settings
           </p>
-          <h1 className="mt-1 text-2xl font-medium tracking-tight md:text-3xl">OpenRouter</h1>
+          <h1 className="mt-1 text-2xl font-medium tracking-tight md:text-3xl">Local ComfyUI</h1>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            The key stays in this browser. Requests are proxied to OpenRouter and billed to your
-            account.
+            Run MiniMax H3 Image & Video locally on your GPU without an OpenRouter key.
+          </p>
+        </div>
+        <FormField label="ComfyUI Server URL">
+          <Input
+            type="url"
+            autoComplete="off"
+            placeholder={DEFAULT_COMFYUI_URL}
+            value={comfyDraft}
+            onChange={(e) => setComfyDraft(e.target.value)}
+          />
+        </FormField>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <Button
+            className="w-full sm:w-auto"
+            onClick={() => void testComfy()}
+            disabled={comfyBusy || !comfyDraft.trim()}
+          >
+            {comfyBusy ? "Checking…" : "Save and test ComfyUI"}
+          </Button>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setComfyDraft(DEFAULT_COMFYUI_URL);
+              patch({ comfyuiUrl: DEFAULT_COMFYUI_URL });
+              setComfyInfo(null);
+            }}
+          >
+            Reset default
+          </Button>
+          {comfyInfo ? <span className="text-xs text-muted-foreground">{comfyInfo}</span> : null}
+        </div>
+
+        <div className="border-t pt-6">
+          <h2 className="text-xl font-medium tracking-tight">OpenRouter (Cloud fallback)</h2>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            Required only for cloud models and prompt expansion. The key stays in this browser.
           </p>
         </div>
         <FormField label="API Key">
@@ -115,14 +173,14 @@ export function SettingsView() {
               <SelectField
                 value={settings.videoResolution}
                 onValueChange={(videoResolution) => patch({ videoResolution })}
-                items={["480p", "720p", "1080p"].map((r) => ({ value: r, label: r }))}
+                items={["480p", "768p", "720p", "1080p"].map((r) => ({ value: r, label: r }))}
               />
             </FormField>
           </div>
         </div>
         <p className="text-xs leading-relaxed text-muted-foreground">
-          Create a key at openrouter.ai and paste it above. Images use /api/v1/images; video is
-          async /api/v1/videos. On a phone, add this page to the home screen for an app-like shell.
+          Local MiniMax H3 models dispatch directly to ComfyUI at {settings.comfyuiUrl || DEFAULT_COMFYUI_URL}.
+          Cloud models and prompt expansion proxy to OpenRouter.
         </p>
         <Button variant="outline" className="w-full md:hidden" onClick={() => setView("playbook")}>
           <BookOpen className="size-4" />

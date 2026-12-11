@@ -63,6 +63,7 @@ export async function parseJson<T>(request: Request): Promise<T> {
 
 export type GenerateImageInput = {
   apiKey: string;
+  comfyuiUrl?: string;
   model: string;
   prompt: string;
   aspectRatio?: string;
@@ -114,6 +115,7 @@ export async function generateImage(data: GenerateImageInput) {
 
 export type SubmitVideoInput = {
   apiKey: string;
+  comfyuiUrl?: string;
   model: string;
   prompt: string;
   duration?: number;
@@ -168,7 +170,7 @@ export async function submitVideo(data: SubmitVideoInput) {
   return { jobId: json.id, status: json.status ?? "pending" };
 }
 
-export type PollVideoInput = { apiKey: string; jobId: string };
+export type PollVideoInput = { apiKey: string; comfyuiUrl?: string; jobId: string };
 
 export async function pollVideo(data: PollVideoInput) {
   const key = requireKey(data.apiKey);
@@ -218,7 +220,7 @@ export async function expandPrompt(data: ExpandPromptInput) {
   const key = requireKey(data.apiKey);
   const sys =
     data.kind === "motion"
-      ? "You write concise English motion prompts for anime image-to-video. 1-3 sentences. Camera, body action, hair/cloth, constraints (no morph, keep identity). No quotes."
+      ? "You write concise English motion prompts for anime image-to-video and MiniMax H3. 1-3 sentences covering camera, body action, hair/cloth motion, ambient soundscape/music, and consistency constraints (no morph, keep identity). No quotes."
       : data.kind === "storyboard"
         ? "You write a 4-beat anime storyboard as numbered English shots. Each shot: framing + action + lighting. Keep one character identity. No quotes."
         : "You write a single English still-image prompt for anime mobile-game official art. Include subject, outfit, pose, framing, lighting, style. Keep it under 80 words. No quotes.";
